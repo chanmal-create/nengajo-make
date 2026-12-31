@@ -164,11 +164,12 @@ cv.onpointermove=e=>{
   drag.last=q; draw();
 };
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
-$('save').onclick=()=>cv.toBlob(b=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(b); a.download='nengajo.png'; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-});
+$('save').onclick=()=>{
+  const link=document.createElement('a');
+  link.download='nengajo.png';
+  link.href=cv.toDataURL('image/png');
+  link.click();
+};
 redraw();
 </script>
 </body>
