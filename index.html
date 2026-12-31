@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年賀状メーカー</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700&family=Yuji+Syuku&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e7ecea;--fg:#1d2b2a;--panel:#fff;--red:#b3262d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#17201f;--fg:#e8efed;--panel:#223030;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Zen Maru Gothic",sans-serif}
+main{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:16px}
+h1{width:100%;text-align:center;font:28px "Yuji Syuku",serif;margin:0}
+canvas{width:min(100%,380px);height:auto;align-self:flex-start;box-shadow:0 6px 24px #0004;touch-action:none;cursor:move;background:#fff}
+section{width:min(100%,380px);background:var(--panel);padding:16px;border-radius:8px}
+label{display:block;margin:0 0 12px;font-size:14px}
+input,textarea,select,button{font:inherit;font-size:16px;width:100%;margin-top:4px}
+input,textarea,select{padding:6px}
+input[type=checkbox]{width:auto}
+input[type=color]{height:38px;padding:2px}
+button{background:var(--red);color:#fff;border:0;border-radius:6px;padding:12px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>年賀状メーカー</h1>
+<canvas id="cv" width="1000" height="1480" aria-label="はがきのプレビュー"></canvas>
+<section>
+<label>郵便番号(7桁)<input id="zip" inputmode="numeric" placeholder="1234567"></label>
+<label><input type="checkbox" id="showZip" checked> 郵便番号の枠を表示</label>
+<label>背景の写真<input type="file" id="file" accept="image/*"></label>
+<label>写真の大きさ<input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label>
+<label>大きい文字<textarea id="t0" rows="2">謹賀新年</textarea></label>
+<label>大きさ<input type="range" id="s0" min="40" max="260" value="170"></label>
+<label>メッセージ<textarea id="t1" rows="4">旧年中はお世話になりました
+本年もよろしくお願いします
+令和九年 元旦</textarea></label>
+<label>大きさ<input type="range" id="s1" min="24" max="100" value="46"></label>
+<label>向き<select id="dir"><option value="v">縦書き</option><option value="h">横書き</option></select></label>
+<label>書体<select id="font"><option value="Yuji Syuku">筆文字</option><option value="Shippori Mincho">明朝</option><option value="Zen Maru Gothic">丸ゴシック</option></select></label>
+<label>色を選ぶ<input type="color" id="color" value="#b3262d"></label>
+<p style="font-size:13px">文字の入力欄で色を変えたい部分を選んでから、下のボタンを押してください。何も選ばないと、その欄の全部の色が変わります。</p>
+<button id="paint" style="margin-bottom:12px">この色を付ける</button>
+<label><input type="checkbox" id="edge" checked> 白いふちどり(写真の上でも読みやすく)</label>
+<button id="save">画像を保存する</button>
+<p style="font-size:13px">文字と写真は、指やマウスでドラッグして動かせます。写真はこの端末の中だけで使われ、どこにも送信されません。</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), cv=$('cv'), g=cv.getContext('2d');
+const pos=[{x:780,y:260},{x:420,y:560}], photo={img:null,x:0,y:0};
+const boxes=[[],[]];
+const BASE='#1a1a1a';
+const olds=[$('t0').value,$('t1').value];
+const colors=olds.map(t=>Array(t.length).fill(BASE));
+let active=0;
+[0,1].forEach(n=>{
+  const t=$('t'+n);
+  t.addEventListener('focus',()=>active=n);
+  t.addEventListener('input',()=>{
+    const a=olds[n], b=t.value;
+    let i=0, j=0;
+    while(i<a.length&&i<b.length&&a[i]===b[i]) i++;
+    while(j<a.length-i&&j<b.length-i&&a[a.length-1-j]===b[b.length-1-j]) j++;
+    colors[n].splice(i,a.length-i-j,...Array(b.length-i-j).fill(colors[n][i-1]||BASE));
+    olds[n]=b;
+  });
+});
+$('paint').onclick=()=>{
+  const t=$('t'+active);
+  let a=t.selectionStart, b=t.selectionEnd;
+  if(a===b){a=0;b=t.value.length;}
+  colors[active].fill($('color').value,a,b);
+  draw();
+};
+
+function draw(){
+  g.fillStyle='#fff'; g.fillRect(0,0,1000,1480);
+  if(photo.img){
+    const i=photo.img, k=Math.max(1000/i.width,1480/i.height)*$('zoom').value;
+    g.drawImage(i,500-i.width*k/2+photo.x,740-i.height*k/2+photo.y,i.width*k,i.height*k);
+  }
+  if($('showZip').checked) drawZip();
+  [0,1].forEach(drawText);
+}
+function drawZip(){
+  const d=$('zip').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'').slice(0,7);
+  g.textAlign='center'; g.textBaseline='middle'; g.font='56px sans-serif';
+  [443,513,583,659,727,795,863].forEach((x,n)=>{
+    g.fillStyle='#fff'; g.fillRect(x,120,57,80);
+    g.strokeStyle='#d7443e'; g.lineWidth=n<3?5:3; g.strokeRect(x,120,57,80);
+    g.fillStyle='#111'; g.fillText(d[n]||'',x+28.5,163);
+  });
+  g.fillStyle='#d7443e'; g.fillRect(643,157,13,5);
+}
+function put(c,x,y){
+  if($('edge').checked) g.strokeText(c,x,y);
+  g.fillText(c,x,y);
+}
+function drawText(n){
+  const lines=$('t'+n).value.split('\n'), s=+$('s'+n).value, v=$('dir').value==='v';
+  const step=s*1.08, gap=s*1.45, p=pos[n];
+  g.font=`${s}px "${$('font').value}", serif`;
+  g.textAlign='center'; g.textBaseline='middle';
+  g.strokeStyle='#fff'; g.lineWidth=s*.16; g.lineJoin='round';
+  const len=Math.max(...lines.map(l=>[...l].length));
+  const wide=(lines.length-1)*gap+s;
+  const w=v?wide:Math.max(...lines.map(l=>g.measureText(l).width)), h=v?len*step:wide;
+  boxes[n]=[p.x-w/2,p.y-h/2,w,h];
+  let k=0;
+  lines.forEach((line,i)=>{
+    const start=k; k+=line.length+1;
+    let at=start;
+    const tint=c=>{g.fillStyle=colors[n][at]||BASE; at+=c.length;};
+    if(!v){
+      let left=p.x-g.measureText(line).width/2;
+      for(const c of line){
+        const cw=g.measureText(c).width;
+        tint(c); put(c,left+cw/2,p.y-h/2+s/2+i*gap); left+=cw;
+      }
+      return;
+    }
+    const x=p.x+w/2-s/2-i*gap;
+    [...line].forEach((c,j)=>{
+      const y=p.y-h/2+step*(j+.5);
+      tint(c);
+      if('ー－―〜～…（）()「」『』【】-'.includes(c)){
+        g.save(); g.translate(x,y); g.rotate(Math.PI/2);
+        if('ー〜～'.includes(c)) g.scale(1,-1);
+        put(c,0,0); g.restore();
+      }else if('、。，．'.includes(c)) put(c,x+s*.6,y-s*.55);
+      else if('ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ'.includes(c)) put(c,x+s*.1,y-s*.1);
+      else put(c,x,y);
+    });
+  });
+}
+async function redraw(){
+  draw();
+  const f=$('font').value, t=$('t0').value+$('t1').value;
+  try{await document.fonts.load(`40px "${f}"`,t); draw();}catch(e){}
+}
+document.querySelectorAll('input:not([type=file]),textarea,select').forEach(e=>e.addEventListener('input',redraw));
+$('file').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const img=new Image(), url=URL.createObjectURL(f);
+  img.onload=()=>{photo.img=img;photo.x=photo.y=0;URL.revokeObjectURL(url);draw();};
+  img.onerror=()=>alert('この画像は読み込めませんでした。JPEGかPNGを選んでください。');
+  img.src=url;
+};
+let drag=null;
+const point=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*1480/r.height};};
+cv.onpointerdown=e=>{
+  const q=point(e);
+  const n=[1,0].find(n=>{const [x,y,w,h]=boxes[n];return $('t'+n).value&&q.x>=x&&q.x<=x+w&&q.y>=y&&q.y<=y+h;});
+  drag={target:n===undefined?photo:pos[n],last:q};
+  cv.setPointerCapture(e.pointerId);
+};
+cv.onpointermove=e=>{
+  if(!drag) return;
+  const q=point(e);
+  drag.target.x+=q.x-drag.last.x; drag.target.y+=q.y-drag.last.y;
+  drag.last=q; draw();
+};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+$('save').onclick=()=>cv.toBlob(b=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(b); a.download='nengajo.png'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+});
+redraw();
+</script>
+</body>
+</html>
