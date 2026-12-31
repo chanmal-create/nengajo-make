@@ -32,12 +32,13 @@ button{background:var(--red);color:#fff;border:0;border-radius:6px;padding:12px;
 <label>背景の写真<input type="file" id="file" accept="image/*"></label>
 <label>写真の大きさ<input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label>
 <label>大きい文字<textarea id="t0" rows="2">謹賀新年</textarea></label>
+<label>大きい文字の向き<select id="d0"><option value="v">縦書き</option><option value="h">横書き</option></select></label>
 <label>大きさ<input type="range" id="s0" min="40" max="260" value="170"></label>
 <label>メッセージ<textarea id="t1" rows="4">旧年中はお世話になりました
 本年もよろしくお願いします
 令和九年 元旦</textarea></label>
+<label>メッセージの向き<select id="d1"><option value="v">縦書き</option><option value="h">横書き</option></select></label>
 <label>大きさ<input type="range" id="s1" min="24" max="100" value="46"></label>
-<label>向き<select id="dir"><option value="v">縦書き</option><option value="h">横書き</option></select></label>
 <label>書体<select id="font"><option value="Yuji Syuku">筆文字</option><option value="Shippori Mincho">明朝</option><option value="Zen Maru Gothic">丸ゴシック</option></select></label>
 <label>色を選ぶ<input type="color" id="color" value="#b3262d"></label>
 <p style="font-size:13px">文字の入力欄で色を変えたい部分を選んでから、下のボタンを押してください。何も選ばないと、その欄の全部の色が変わります。</p>
@@ -99,7 +100,7 @@ function put(c,x,y){
   g.fillText(c,x,y);
 }
 function drawText(n){
-  const lines=$('t'+n).value.split('\n'), s=+$('s'+n).value, v=$('dir').value==='v';
+  const lines=$('t'+n).value.split('\n'), s=+$('s'+n).value, v=$('d'+n).value==='v';
   const step=s*1.08, gap=s*1.45, p=pos[n];
   g.font=`${s}px "${$('font').value}", serif`;
   g.textAlign='center'; g.textBaseline='middle';
